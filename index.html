@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Universal AI Chat & Image Studio</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            gemini: {
+              lightBg: '#f8fafd',
+              lightSidebar: '#f0f4f9',
+              darkBg: '#131314',
+              darkSidebar: '#1e1f20',
+              accent: '#1a73e8',
+              accentHover: '#1557b0'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Roboto', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    h1, h2, h3, h4, .font-google {
+      font-family: 'Google Sans', sans-serif;
+    }
+    /* Custom Scrollbar for sleek UI */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(155, 155, 155, 0.3);
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(155, 155, 155, 0.5);
+    }
+    /* Markdown Styling Blocks */
+    .prose code {
+      background-color: rgba(0, 0, 0, 0.05);
+      padding: 0.2rem 0.4rem;
+      border-radius: 0.25rem;
+      font-size: 0.875em;
+    }
+    .dark .prose code {
+      background-color: rgba(255, 255, 255, 0.1);
+    }
+    .prose pre {
+      background-color: #1e1e1e;
+      color: #d4d4d4;
+      padding: 1rem;
+      border-radius: 0.5rem;
+      overflow-x: auto;
+      margin: 0.5rem 0;
+    }
+    .prose p { margin-bottom: 0.75rem; }
+    .prose ul, .prose ol { margin-left: 1.5rem; margin-bottom: 0.75rem; }
+    .prose ul { list-style-type: disc; }
+    .prose ol { list-style-type: decimal; }
+  </style>
+</head>
+<body class="bg-gemini-lightBg dark:bg-gemini-darkBg text-gray-800 dark:text-gray-200 transition-colors duration-200 min-h-screen flex flex-col relative overflow-x-hidden">
+
+  <div id="loading" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-white dark:bg-gemini-darkBg transition-opacity duration-300">
+    <div class="w-12 h-12 border-4 border-gemini-accent border-t-transparent rounded-full animate-spin"></div>
+    <p class="mt-4 font-google text-lg font-medium text-gray-600 dark:text-gray-300">Loading App Components...</p>
+  </div>
+
+  <div class="flex-1 flex flex-row relative w-full min-h-screen">
+    
+    <div id="sidebarOverlay" class="fixed inset-0 bg-black/50 z-30 hidden lg:hidden transition-opacity"></div>
+
+    <aside id="sidebar" class="fixed lg:static top-0 bottom-0 left-0 w-72 bg-gemini-lightSidebar dark:bg-gemini-darkSidebar z-40 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 flex flex-col border-r border-gray-200 dark:border-gray-800 h-screen">
+      <div class="p-4 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlines text-gemini-accent text-3xl font-bold">blur_on</span>
+          <span class="font-google text-xl font-semibold tracking-tight">Universal AI</span>
+        </div>
+        <button id="closeSidebarBtn" class="lg:hidden p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="px-4 py-2">
+        <button id="newChatBtn" class="w-full flex items-center gap-3 px-4 py-3 bg-gray-200/60 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700/80 rounded-full transition text-sm font-medium font-google">
+          <span class="material-symbols-outlined text-xl">add</span>
+          New chat
+        </button>
+      </div>
+
+      <div id="chatHistoryList" class="flex-1 overflow-y-auto px-2 py-3 space-y-1">
+        </div>
+
+      <div class="p-4 border-t border-gray-200 dark:border-gray-800 space-y-1 bg-gemini-lightSidebar dark:bg-gemini-darkSidebar">
+        <button id="openSettingsBtn" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 text-sm font-medium transition">
+          <span class="material-symbols-outlined">settings</span>
+          API & Model Settings
+        </button>
+        <button id="toggleDarkModeBtn" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 text-sm font-medium transition">
+          <span class="material-symbols-outlined id="darkIcon"">dark_mode</span>
+          <span id="darkText">Dark Theme</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col min-w-0 h-screen relative bg-gemini-lightBg dark:bg-gemini-darkBg">
+      
+      <header class="h-14 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between px-4 bg-gemini-lightBg/80 dark:bg-gemini-darkBg/80 backdrop-blur sticky top-0 z-20">
+        <div class="flex items-center gap-3">
+          <button id="menuBtn" class="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 lg:hidden block">
+            <span class="material-symbols-outlined">menu</span>
+          </button>
+          <div class="font-google text-md font-medium text-gray-500 dark:text-gray-400 truncate max-w-[200px] sm:max-w-sm" id="activeChatTitle">
+            Default Session
+          </div>
+        </div>
+        
+        <div class="flex items-center gap-2">
+          <div id="modeIndicator" class="text-xs px-2.5 py-1 rounded-full font-google font-medium bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 flex items-center gap-1">
+            <span class="material-symbols-outlined text-xs">chat</span> Text Mode
+          </div>
+          <button id="clearChatBtn" class="p-2 rounded-full hover:bg-red-100 dark:hover:bg-red-950/40 text-gray-500 hover:text-red-600 transition" title="Clear current messages">
+            <span class="material-symbols-outlined">delete_sweep</span>
+          </button>
+        </div>
+      </header>
+
+      <div id="messagesContainer" class="flex-1 overflow-y-auto px-4 py-6 md:px-8 space-y-6 pb-32">
+        <div id="welcomeView" class="max-w-2xl mx-auto text-center py-12 space-y-4">
+          <h2 class="text-4xl font-google font-medium tracking-tight bg-gradient-to-r from-blue-600 via-purple-500 to-pink-500 bg-clip-text text-transparent">Hello, Professional</h2>
+          <p class="text-gray-500 dark:text-gray-400 max-w-md mx-auto text-sm">How can I assist you today? Enter your OpenRouter token configuration to query DeepSeek models or instantly design high-fidelity graphics via natural language prompts.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-6 max-w-lg mx-auto text-left">
+            <div class="p-4 border border-gray-200 dark:border-gray-800 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 cursor-pointer transition sample-prompt" data-text="Write a clean JavaScript debounce function with clear commentary.">
+              <span class="material-symbols-outlined text-blue-500">code</span>
+              <p class="text-xs font-medium mt-1">Code Architecture</p>
+              <p class="text-xs text-gray-400 mt-0.5 line-clamp-1">Write clean functional JS helpers</p>
+            </div>
+            <div class="p-4 border border-gray-200 dark:border-gray-800 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 cursor-pointer transition sample-prompt" data-text="/image Cyberpunk neon hacker workstation, intricate detailing, ultra-realistic 8k resolution">
+              <span class="material-symbols-outlined text-purple-500">photo_camera</span>
+              <p class="text-xs font-medium mt-1">AI Image Generation</p>
+              <p class="text-xs text-gray-400 mt-0.5 line-clamp-1">Type "/image prompt" to generate free graphics</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="absolute bottom-0 left-0 right-0 p-4 md:p-6 bg-gradient-to-t from-gemini-lightBg via-gemini-lightBg/95 to-transparent dark:from-gemini-darkBg dark:via-gemini-darkBg/95 z-10">
+        <div class="max-w-3xl mx-auto">
+          <form id="chatForm" class="relative flex items-end bg-gray-100 dark:bg-gray-800 rounded-2xl p-2 border border-transparent focus-within:border-gray-300 dark:focus-within:border-gray-700 transition">
+            
+            <button type="button" id="imageToggleBtn" class="p-2.5 text-gray-500 hover:text-gemini-accent dark:hover:text-blue-400 rounded-xl transition flex items-center justify-center" title="Toggle Prompt Prefix (/image)">
+              <span class="material-symbols-outlined">image</span>
+            </button>
+
+            <textarea id="userInput" rows="1" placeholder="Type message or '/image modern architectural villa'..." class="w-full bg-transparent border-0 outline-none resize-none max-h-48 py-2.5 px-3 text-sm placeholder-gray-500 dark:placeholder-gray-400 focus:ring-0 focus:outline-none" required></textarea>
+
+            <button type="submit" id="submitBtn" class="p-2.5 bg-gemini-accent hover:bg-gemini-accentHover text-white rounded-xl transition disabled:opacity-40 flex items-center justify-center h-10 w-10 shrink-0">
+              <span class="material-symbols-outlined text-md">send</span>
+            </button>
+          </form>
+          <div class="text-[10px] text-center text-gray-400 mt-2 font-light">
+            AI text streamed via OpenRouter API endpoints. Images generated directly using standard AI diffusion topologies.
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <div id="settingsModal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
+    <div class="bg-white dark:bg-gemini-darkSidebar w-full max-w-md rounded-2xl shadow-xl overflow-hidden transform transition-all border border-gray-200 dark:border-gray-800">
+      <div class="p-5 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
+        <h3 class="font-google font-semibold text-lg">System Configurations</h3>
+        <button id="closeSettingsBtn" class="p-1 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      
+      <div class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">OpenRouter API Secret Key</label>
+          <input type="password" id="apiKeyInput" placeholder="sk-or-v1-..." class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-sm outline-none focus:border-gemini-accent">
+          <p class="text-[10px] text-gray-400 mt-1">Your key is stored strictly client-side inside your safe localStorage wrapper.</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Target Engine Model String</label>
+          <input type="text" id="modelInput" placeholder="deepseek/deepseek-r1:free" class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-sm outline-none focus:border-gemini-accent">
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Global System Prompt / Context</label>
+          <textarea id="systemPromptInput" rows="3" placeholder="You are a precise, elite engineering copilot..." class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-sm outline-none focus:border-gemini-accent text-xs resize-none"></textarea>
+        </div>
+      </div>
+
+      <div class="p-4 bg-gray-50 dark:bg-gray-800/50 border-t border-gray-200 dark:border-gray-800 flex justify-end gap-2">
+        <button id="saveSettingsBtn" class="px-4 py-2 bg-gemini-accent hover:bg-gemini-accentHover text-white text-xs font-medium rounded-lg transition">Save Configs</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Application State Data Storage Structures
+      let state = {
+        apiKey: localStorage.getItem('or_api_key') || '',
+        model: localStorage.getItem('or_model') || 'deepseek/deepseek-r1:free',
+        systemPrompt: localStorage.getItem('or_system_prompt') || 'You are an intelligent, helpful AI assistant built with top-tier user experience rules.',
+        darkMode: localStorage.getItem('or_dark_mode') === 'true',
+        chats: JSON.parse(localStorage.getItem('or_chats')) || [],
+        activeChatId: localStorage.getItem('or_active_chat_id') || null,
+        imageModeActive: false
+      };
+
+      // HTML Interface Nodes Reference Cache
+      const nodes = {
+        loadingScreen: document.getElementById('loading'),
+        sidebar: document.getElementById('sidebar'),
+        sidebarOverlay: document.getElementById('sidebarOverlay'),
+        menuBtn: document.getElementById('menuBtn'),
+        closeSidebarBtn: document.getElementById('closeSidebarBtn'),
+        newChatBtn: document.getElementById('newChatBtn'),
+        chatHistoryList: document.getElementById('chatHistoryList'),
+        openSettingsBtn: document.getElementById('openSettingsBtn'),
+        toggleDarkModeBtn: document.getElementById('toggleDarkModeBtn'),
+        darkIcon: document.getElementById('darkIcon'),
+        darkText: document.getElementById('darkText'),
+        activeChatTitle: document.getElementById('activeChatTitle'),
+        clearChatBtn: document.getElementById('clearChatBtn'),
+        messagesContainer: document.getElementById('messagesContainer'),
+        welcomeView: document.getElementById('welcomeView'),
+        chatForm: document.getElementById('chatForm'),
+        userInput: document.getElementById('userInput'),
+        submitBtn: document.getElementById('submitBtn'),
+        imageToggleBtn: document.getElementById('imageToggleBtn'),
+        modeIndicator: document.getElementById('modeIndicator'),
+        settingsModal: document.getElementById('settingsModal'),
+        closeSettingsBtn: document.getElementById('closeSettingsBtn'),
+        apiKeyInput: document.getElementById('apiKeyInput'),
+        modelInput: document.getElementById('modelInput'),
+        systemPromptInput: document.getElementById('system
